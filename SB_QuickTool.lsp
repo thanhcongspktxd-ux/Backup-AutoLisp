@@ -2352,6 +2352,9 @@
  ("Text" "TA"     "Text Align")
  ("Text" "ET"     "Edit Text")
  ("Text" "BG"     "Background Mask")
+  
+("Dimension" "SD"      "Split Dimension")
+("Dimension" "MD"      "Merge Dimension")
 
  ("Zoom" "ZE"     "Zoom Extents")
  ("Zoom" "ZEA"    "Zoom Extents All")
@@ -2555,4 +2558,300 @@
 )
 
 (princ "\nSBTOOLS Loaded.")
+(princ)
+
+
+
+
+
+(vl-load-com)
+
+(defun SB:GetSpace (/ doc)
+  (setq doc
+        (vla-get-ActiveDocument
+          (vlax-get-acad-object)
+        )
+  )
+  (if (= (getvar "CVPORT") 1)
+    (vla-get-PaperSpace doc)
+    (vla-get-ModelSpace doc)
+  )
+)
+
+(defun SB:Project (pt p1 p2 / ang d)
+  (setq ang (angle p1 p2))
+  (setq d
+        (* (distance p1 pt)
+           (cos (- (angle p1 pt) ang))
+        )
+  )
+  (polar p1 ang d)
+)
+
+(defun SB:Param (pt base ang)
+  (* (distance base pt)
+     (cos (- (angle base pt) ang))
+  )
+)
+
+(defun SB:CopyProp (src dst)
+
+  (vla-put-Layer dst (vla-get-Layer src))
+  (vla-put-StyleName dst (vla-get-StyleName src))
+  (vla-put-Color dst (vla-get-Color src))
+  (vla-put-Linetype dst (vla-get-Linetype src))
+  (vla-put-LinetypeScale dst (vla-get-LinetypeScale src))
+
+)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;; SPLIT DIM
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun c:SD
+       (/ en obj ed typ
+          p1 p2 pick sp
+          dimline rot
+          ms d1 d2)
+
+  (setq en (car (entsel "\nSelect dimension: ")))
+  (if (null en) (exit))
+
+  (setq obj (vlax-ename->vla-object en))
+  (setq typ (vla-get-ObjectName obj))
+  (setq ed (entget en))
+
+  (if
+    (not
+      (member typ
+              '(
+                "AcDbAlignedDimension"
+                "AcDbRotatedDimension"
+               )
+      )
+    )
+    (progn
+      (princ "\nUnsupported dimension.")
+      (exit)
+    )
+  )
+
+  (setq p1 (cdr (assoc 13 ed)))
+  (setq p2 (cdr (assoc 14 ed)))
+
+  (setq pick
+        (getpoint "\nPick split point: ")
+  )
+
+  (setq sp
+        (SB:Project pick p1 p2)
+  )
+
+  (if (< (distance p1 sp) 1e-6)
+    (exit)
+  )
+
+  (if (< (distance p2 sp) 1e-6)
+    (exit)
+  )
+
+  (setq dimline (cdr (assoc 10 ed)))
+  (setq ms (SB:GetSpace))
+
+  (cond
+
+    ((= typ "AcDbAlignedDimension")
+
+      (setq d1
+        (vla-AddDimAligned
+          ms
+          (vlax-3d-point p1)
+          (vlax-3d-point sp)
+          (vlax-3d-point dimline)
+        )
+      )
+
+      (setq d2
+        (vla-AddDimAligned
+          ms
+          (vlax-3d-point sp)
+          (vlax-3d-point p2)
+          (vlax-3d-point dimline)
+        )
+      )
+    )
+
+    ((= typ "AcDbRotatedDimension")
+
+      (setq rot (cdr (assoc 50 ed)))
+
+      (setq d1
+        (vla-AddDimRotated
+          ms
+          (vlax-3d-point p1)
+          (vlax-3d-point sp)
+          (vlax-3d-point dimline)
+          rot
+        )
+      )
+
+      (setq d2
+        (vla-AddDimRotated
+          ms
+          (vlax-3d-point sp)
+          (vlax-3d-point p2)
+          (vlax-3d-point dimline)
+          rot
+        )
+      )
+    )
+  )
+
+  (SB:CopyProp obj d1)
+  (SB:CopyProp obj d2)
+
+  ;; Auto center text
+  (vla-Update d1)
+  (vla-Update d2)
+
+  (vla-Delete obj)
+
+  (princ "\nDimension split.")
+  (princ)
+)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;; MERGE DIM
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun c:MD
+       (/ e1 e2
+          o1 o2
+          ed1 ed2
+          typ
+          p11 p12 p21 p22
+          ang1 ang2
+          vals
+          p1 p2
+          dimline
+          rot
+          ms
+          dim)
+
+  (setq e1
+        (car (entsel "\nSelect first dimension: "))
+  )
+  (if (null e1) (exit))
+
+  (setq e2
+        (car (entsel "\nSelect second dimension: "))
+  )
+  (if (null e2) (exit))
+
+  (setq o1 (vlax-ename->vla-object e1))
+  (setq o2 (vlax-ename->vla-object e2))
+
+  (setq typ (vla-get-ObjectName o1))
+
+  (if
+    (/= typ (vla-get-ObjectName o2))
+    (progn
+      (princ "\nDifferent dimension type.")
+      (exit)
+    )
+  )
+
+  (setq ed1 (entget e1))
+  (setq ed2 (entget e2))
+
+  (setq p11 (cdr (assoc 13 ed1)))
+  (setq p12 (cdr (assoc 14 ed1)))
+  (setq p21 (cdr (assoc 13 ed2)))
+  (setq p22 (cdr (assoc 14 ed2)))
+
+  (setq ang1 (angle p11 p12))
+  (setq ang2 (angle p21 p22))
+
+  (if
+    (not
+      (equal ang1 ang2 1e-8)
+    )
+    (progn
+      (princ "\nDimensions are not collinear.")
+      (exit)
+    )
+  )
+
+  (setq vals
+        (list
+          (list p11 (SB:Param p11 p11 ang1))
+          (list p12 (SB:Param p12 p11 ang1))
+          (list p21 (SB:Param p21 p11 ang1))
+          (list p22 (SB:Param p22 p11 ang1))
+        )
+  )
+
+  (setq vals
+        (vl-sort
+          vals
+          '(lambda (a b)
+             (< (cadr a)
+                (cadr b)
+             )
+           )
+        )
+  )
+
+  (setq p1 (caar vals))
+  (setq p2 (car (nth 3 vals)))
+
+  (setq dimline (cdr (assoc 10 ed1)))
+
+  (setq ms (SB:GetSpace))
+
+  (cond
+
+    ((= typ "AcDbAlignedDimension")
+
+      (setq dim
+        (vla-AddDimAligned
+          ms
+          (vlax-3d-point p1)
+          (vlax-3d-point p2)
+          (vlax-3d-point dimline)
+        )
+      )
+    )
+
+    ((= typ "AcDbRotatedDimension")
+
+      (setq rot
+            (cdr (assoc 50 ed1))
+      )
+
+      (setq dim
+        (vla-AddDimRotated
+          ms
+          (vlax-3d-point p1)
+          (vlax-3d-point p2)
+          (vlax-3d-point dimline)
+          rot
+        )
+      )
+    )
+  )
+
+  (SB:CopyProp o1 dim)
+
+  (vla-Update dim)
+
+  (vla-Delete o1)
+  (vla-Delete o2)
+
+  (princ "\nDimensions merged.")
+  (princ)
+)
+
+(princ "\nSD = Split Dimension")
+(princ "\nMD = Merge Dimension")
 (princ)
