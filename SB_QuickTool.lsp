@@ -2319,18 +2319,18 @@
 
 (setq *SBTools*
 '(
- ("Layer" "FNDS"  "S.1 North Florida")
- ("Layer" "LIS"   "S.2 North Florida")
+ ("Layer" "FNDS"  "ENG S.1 North Florida")
+ ("Layer" "LIS"   "ENG S.2 North Florida")
  ("Layer" "ROS"   "S.3 North Florida")
 
- ("Layer" "FNDSS" "S.1 South Florida")
- ("Layer" "LISS"  "S.2 South Florida")
- ("Layer" "ROSS"  "S.3 South Florida")
+ ("Layer" "FNDSS" "ENG S.1 South Florida")
+ ("Layer" "LISS"  "ENG S.2 South Florida")
+ ("Layer" "ROSS"  "ENG S.3 South Florida")
 
- ("Layer" "SPE"   "Slab Penetration")
- ("Layer" "FLN"   "Floor Notes")
- ("Layer" "FLD"   "Floor Dimensions")
- ("Layer" "FLE"   "Floor Electrical")
+ ("Layer" "SPE"   " TM Slab Penetration")
+ ("Layer" "FLN"   "TM Floor Notes")
+ ("Layer" "FLD"   "TM Floor Dimensions")
+ ("Layer" "FLE"   "TM Floor Electrical")
 
  ("Layer" "SPELN" "Lennar Slab Penetration")
  ("Layer" "FLNLN" "Lennar Floor Notes")
@@ -2359,7 +2359,6 @@
  ("Other" "QS"      "Quick Select")
  ("Other" "DWFA"    "Export All Layouts DWF")
  ("Other" "EX"      "Offset Hatch")
- ("Other" "DSPLIT"  "Split Dimension")
  ("Other" "BINDALL" "Bind All Xrefs")
  )
 )
