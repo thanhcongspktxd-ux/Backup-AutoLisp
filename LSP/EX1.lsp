@@ -1,0 +1,17 @@
+(defun c:EX1(/ p1 p2)
+  (initget 1 "C L")
+  (setq keyword (getkword "\nBan muon ve duong tron hay duong thang? <C/L>"))
+  (if (= keyword "C")
+    (progn
+      (setq p1 (getpoint "\nPick diem 1")
+	    p2 (getpoint p1 "\nPick diem 2"))
+      (command "CIRCLE" p1 p2)
+      )
+    (progn
+       (setq p1 (getpoint "\nPick diem 1")
+	    p2 (getpoint p1 "\nPick diem 2"))
+      (command "LINE" p1 p2"")
+      )
+      )
+  (princ)
+  )

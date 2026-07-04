@@ -1,0 +1,7 @@
+(defun c:vdabc()
+  (setq DCL_ID (load_dialog "VIDUABC.dcl"))
+  (new_dialog "vdabc" DCL_ID)
+  (start_dialog)
+  (done_dialog)
+  (unload_dialog DCL_ID)
+)

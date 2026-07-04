@@ -1,0 +1,12 @@
+(defun C:lengtotal ()
+(setq leng 0)
+(while 
+  (setq line (car(entsel "\npick chon line")))
+  (redraw line 3)
+  (setq p1 (cdr(assoc 10 (entget line))))
+  (setq p2 (cdr(assoc 11 (entget line))))
+  (setq leng1 (distance p1 p2))
+  (setq leng (+ leng leng1))
+)
+  (alert (strcat "tong chieu dai cac doang thang la: "  (rtos leng 2 0)))
+)
